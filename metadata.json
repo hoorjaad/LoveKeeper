@@ -1,0 +1,6 @@
+{
+  "name": "LoreKeeper",
+  "description": "A digital companion for tracking characters, locations, and relationships in complex stories, powered by AI for lore extraction.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

@@ -1,0 +1,82 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+
+    // Projects
+    match /projects/{projectId} {
+      function isValidProject(data) {
+        return data.keys().hasAll(['title', 'ownerId', 'updatedAt']) &&
+               data.title is string && data.title.size() <= 200 &&
+               data.ownerId == request.auth.uid &&
+               data.updatedAt == request.time;
+      }
+
+      allow get: if isSignedIn() && isOwner(existing().ownerId);
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      
+      allow create: if isSignedIn() && isValidProject(incoming()) && isValidId(projectId);
+      
+      allow update: if isSignedIn() && isOwner(existing().ownerId) && isValidProject(incoming()) && (
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'updatedAt', 'coverUrl', 'author'])
+      );
+      
+      allow delete: if isSignedIn() && isOwner(existing().ownerId);
+
+      // Subcollections
+      match /characters/{characterId} {
+        function isValidCharacter(data) {
+          return data.keys().hasAll(['name']) &&
+                 data.name is string && data.name.size() <= 100;
+        }
+        
+        allow read: if isSignedIn() && isOwner(get(/databases/$(database)/documents/projects/$(projectId)).data.ownerId);
+        allow write: if isSignedIn() && isOwner(get(/databases/$(database)/documents/projects/$(projectId)).data.ownerId) && isValidCharacter(incoming());
+      }
+
+      match /locations/{locationId} {
+        function isValidLocation(data) {
+          return data.keys().hasAll(['name']) &&
+                 data.name is string && data.name.size() <= 100;
+        }
+        
+        allow read: if isSignedIn() && isOwner(get(/databases/$(database)/documents/projects/$(projectId)).data.ownerId);
+        allow write: if isSignedIn() && isOwner(get(/databases/$(database)/documents/projects/$(projectId)).data.ownerId) && isValidLocation(incoming());
+      }
+
+      match /relationships/{relationshipId} {
+        function isValidRelationship(data) {
+          return data.keys().hasAll(['sourceId', 'targetId', 'type']) &&
+                 data.sourceId is string && data.targetId is string && data.type is string;
+        }
+        
+        allow read: if isSignedIn() && isOwner(get(/databases/$(database)/documents/projects/$(projectId)).data.ownerId);
+        allow write: if isSignedIn() && isOwner(get(/databases/$(database)/documents/projects/$(projectId)).data.ownerId) && isValidRelationship(incoming());
+      }
+    }
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "entities": {
+    "Project": {
+      "title": "Story Project",
+      "description": "A book or story being tracked",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "author": { "type": "string" },
+        "description": { "type": "string" },
+        "coverUrl": { "type": "string" },
+        "updatedAt": { "type": "number" },
+        "ownerId": { "type": "string" }
+      },
+      "required": ["title", "ownerId"]
+    },
+    "Character": {
+      "title": "Character",
+      "description": "A character in the story",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "role": { "type": "string" },
+        "description": { "type": "string" },
+        "characteristics": { "type": "array", "items": { "type": "string" } },
+        "avatarUrl": { "type": "string" },
+        "aliases": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["name"]
+    },
+    "Location": {
+      "title": "Location",
+      "description": "A place in the story",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "significance": { "type": "string" }
+      },
+      "required": ["name"]
+    },
+    "Relationship": {
+      "title": "Relationship",
+      "description": "A connection between two characters",
+      "type": "object",
+      "properties": {
+        "sourceId": { "type": "string" },
+        "targetId": { "type": "string" },
+        "type": { "type": "string" },
+        "description": { "type": "string" }
+      },
+      "required": ["sourceId", "targetId", "type"]
+    }
+  },
+  "firestore": {
+    "/projects/{projectId}": {
+      "schema": "Project",
+      "description": "Main project metadata"
+    },
+    "/projects/{projectId}/characters/{characterId}": {
+      "schema": "Character",
+      "description": "Characters belonging to a project"
+    },
+    "/projects/{projectId}/locations/{locationId}": {
+      "schema": "Location",
+      "description": "Locations belonging to a project"
+    },
+    "/projects/{projectId}/relationships/{relationshipId}": {
+      "schema": "Relationship",
+      "description": "Relationships belonging to a project"
+    }
+  }
+}
